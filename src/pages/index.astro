@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import PostList from '../components/PostList.astro';
-import { NAME, INTRO, LINKS } from '../consts';
+import { NAME, INTRO } from '../consts';
 import { getPosts } from '../lib/posts';
 
 // The homepage shows the latest few posts; /writing/ has them all.
@@ -13,16 +13,6 @@ const posts = await getPosts();
   <section class="intro">
     <h1>{NAME}</h1>
     <p class="lede">{INTRO}</p>
-    <p class="links">
-      {
-        LINKS.map((link, i) => (
-          <>
-            {i > 0 && ' · '}
-            <a href={link.href}>{link.label}</a>
-          </>
-        ))
-      }
-    </p>
   </section>
 
   {

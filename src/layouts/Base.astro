@@ -1,7 +1,7 @@
 ---
-// The frame every page shares: <head>, top menu, footer.
+// The frame every page shares: <head>, top bar, footer.
 import '../styles/global.css';
-import { NAME, CITY, DESCRIPTION, LINKS, NAV } from '../consts';
+import { NAME, DESCRIPTION, LINKS, NAV } from '../consts';
 import { getPosts } from '../lib/posts';
 
 interface Props {
@@ -12,11 +12,19 @@ interface Props {
 const { title, description = DESCRIPTION } = Astro.props;
 const pageTitle = title ? `${title} · ${NAME}` : NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const path = Astro.url.pathname;
 
-// "Writing" joins the top menu by itself once there's a post to read.
+const trim = (p: string) => p.replace(/\/+$/, '') || '/';
+const path = trim(Astro.url.pathname);
+const isHome = path === '/';
+
+// "Writing" joins the menu by itself once there's a post to read.
 const hasPosts = (await getPosts()).length > 0;
-const nav = hasPosts ? [{ label: 'Writing', href: '/writing/' }, ...NAV] : NAV;
+const allNav = hasPosts ? [{ label: 'Writing', href: '/writing/' }, ...NAV] : NAV;
+
+// Hide the link to the page you're already on.
+const nav = allNav.filter((item) => trim(item.href) !== path);
+
+const year = new Date().getFullYear();
 ---
 
 <!doctype html>
@@ -36,28 +44,28 @@ const nav = hasPosts ? [{ label: 'Writing', href: '/writing/' }, ...NAV] : NAV;
     />
   </head>
   <body>
-    <div class="container">
-      <header class="site-header">
-        {path !== '/' && <a class="home-link" href="/">{NAME}</a>}
-        {
-          nav.length > 0 && (
-            <nav>
-              {nav.map((item) => (
-                <a href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined}>
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          )
-        }
-      </header>
+    <header class="site-header">
+      {!isHome && <a class="home-link" href="/">{NAME}</a>}
+      {
+        nav.length > 0 && (
+          <nav>
+            {nav.map((item) => (
+              <a href={item.href} aria-current={path.startsWith(trim(item.href)) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        )
+      }
+    </header>
 
+    <div class="container">
       <main>
         <slot />
       </main>
 
       <footer class="site-footer">
-        <span>{NAME} · {CITY}</span>
+        <span>© {year} {NAME}</span>
         <nav>
           {LINKS.map((link) => <a href={link.href}>{link.label}</a>)}
         </nav>

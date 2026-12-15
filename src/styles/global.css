@@ -44,29 +44,39 @@ a:hover { color: var(--muted); }
 
 /* ---------- Page frame ---------- */
 
-.container {
-  max-width: calc(var(--measure) + 48px);
+body {
   min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Top bar spans the full window: name in the left corner, menu in the right. */
+.site-header {
+  display: flex;
+  align-items: baseline;
+  gap: 22px;
+  min-height: 88px;
+  padding: 32px 40px;
+  font-size: 15px;
+}
+
+.site-header nav { display: flex; gap: 22px; margin-left: auto; }
+.site-header a { color: var(--muted); text-decoration: none; }
+.site-header a:hover, .site-header a[aria-current='page'] { color: var(--text); }
+.site-header .home-link { color: var(--text); font-weight: 500; }
+
+/* Reading column for everything below the top bar. */
+.container {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--measure) + 48px);
   margin: 0 auto;
-  padding: 40px 24px 48px;
+  padding: 0 24px 48px;
   display: flex;
   flex-direction: column;
 }
 
 main { flex: 1; }
-
-.site-header {
-  display: flex;
-  justify-content: flex-end;
-  gap: 22px;
-  min-height: 24px;
-  font-size: 15px;
-}
-
-.site-header nav { display: flex; gap: 22px; }
-.site-header a { color: var(--muted); text-decoration: none; }
-.site-header a:hover, .site-header a[aria-current='page'] { color: var(--text); }
-.site-header .home-link { margin-right: auto; color: var(--text); font-weight: 500; }
 
 .site-footer {
   margin-top: 120px;
@@ -84,7 +94,7 @@ main { flex: 1; }
 
 /* ---------- Homepage intro ---------- */
 
-.intro { padding-top: 96px; }
+.intro { padding-top: 72px; }
 
 .intro h1 {
   margin: 0 0 16px;
@@ -99,15 +109,6 @@ main { flex: 1; }
   font-size: 20px;
   line-height: 1.55;
 }
-
-.intro .links {
-  margin: 18px 0 0;
-  font-size: 15px;
-  color: var(--muted);
-}
-
-.intro .links a { color: var(--muted); }
-.intro .links a:hover { color: var(--text); }
 
 /* ---------- Post lists ---------- */
 
@@ -155,7 +156,7 @@ main { flex: 1; }
 
 /* ---------- Simple pages (Writing, About) ---------- */
 
-.page { padding-top: 72px; }
+.page { padding-top: 48px; }
 
 .page-title {
   margin: 0 0 32px;
@@ -168,7 +169,7 @@ main { flex: 1; }
 
 /* ---------- A post ---------- */
 
-.post { padding-top: 72px; }
+.post { padding-top: 48px; }
 
 .post-header h1 {
   margin: 0 0 10px;
@@ -325,11 +326,12 @@ pre.astro-code, .cite pre { background-color: #F2ECDF !important; }
 
 @media (max-width: 600px) {
   body { font-size: 17px; }
-  .container { padding: 28px 20px 40px; }
-  .intro { padding-top: 64px; }
+  .site-header { min-height: 64px; padding: 20px; }
+  .container { padding: 0 20px 40px; }
+  .intro { padding-top: 56px; }
   .intro h1 { font-size: 38px; }
   .intro .lede { font-size: 19px; }
-  .page, .post { padding-top: 48px; }
+  .page, .post { padding-top: 32px; }
   .post-header h1, .page-title { font-size: 28px; }
   .post-list a { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; }
   .post-list span { font-size: 18px; }
