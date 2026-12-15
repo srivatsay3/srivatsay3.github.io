@@ -1,16 +1,23 @@
 ---
+import Base from '../layouts/Base.astro';
+import { NAME, INTRO, LINKS } from '../consts';
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Base>
+  <section class="intro">
+    <h1>{NAME}</h1>
+    <p class="lede">{INTRO}</p>
+    <p class="links">
+      {
+        LINKS.map((link, i) => (
+          <>
+            {i > 0 && ' · '}
+            <a href={link.href}>{link.label}</a>
+          </>
+        ))
+      }
+    </p>
+  </section>
+
+  {/* The Writing list goes here in step 3. */}
+</Base>

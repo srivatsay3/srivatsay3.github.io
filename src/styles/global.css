@@ -1,0 +1,119 @@
+/* ------------------------------------------------------------------
+   Base styles: Newsreader on cream.
+   Colors and sizes are variables, so most tweaks are one line here.
+------------------------------------------------------------------- */
+
+:root {
+  --bg: #FBF7EF;          /* soft cream; try #F7F1E3 for warmer */
+  --text: #282828;        /* near-black, softer than pure black */
+  --muted: #676767;       /* dates, labels, footer */
+  --rule: #E4DCCB;        /* hairlines */
+  --link-line: #A79E8C;   /* underline color for links in text */
+
+  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --measure: 660px;       /* reading column width */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.6;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: #EADFC6; }
+
+a {
+  color: inherit;
+  text-decoration-thickness: 0.5px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--link-line);
+}
+a:hover { color: var(--muted); }
+
+/* ---------- Page frame ---------- */
+
+.container {
+  max-width: calc(var(--measure) + 48px);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 40px 24px 48px;
+  display: flex;
+  flex-direction: column;
+}
+
+main { flex: 1; }
+
+.site-header {
+  display: flex;
+  justify-content: flex-end;
+  gap: 22px;
+  min-height: 24px;
+  font-size: 15px;
+}
+
+.site-header a { color: var(--muted); text-decoration: none; }
+.site-header a:hover, .site-header a[aria-current='page'] { color: var(--text); }
+
+.site-footer {
+  margin-top: 120px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.site-footer nav { display: flex; gap: 20px; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--text); }
+
+/* ---------- Homepage intro ---------- */
+
+.intro { padding-top: 96px; }
+
+.intro h1 {
+  margin: 0 0 16px;
+  font-size: 46px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.intro .lede {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.55;
+}
+
+.intro .links {
+  margin: 18px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.intro .links a { color: var(--muted); }
+.intro .links a:hover { color: var(--text); }
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 600px) {
+  body { font-size: 17px; }
+  .container { padding: 28px 20px 40px; }
+  .intro { padding-top: 64px; }
+  .intro h1 { font-size: 38px; }
+  .intro .lede { font-size: 19px; }
+  .site-footer { margin-top: 88px; }
+}

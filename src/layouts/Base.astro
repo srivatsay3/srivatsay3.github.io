@@ -1,0 +1,61 @@
+---
+// The frame every page shares: <head>, top menu, footer.
+import '../styles/global.css';
+import { NAME, CITY, DESCRIPTION, LINKS, NAV } from '../consts';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = DESCRIPTION } = Astro.props;
+const pageTitle = title ? `${title} · ${NAME}` : NAME;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const path = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400&display=swap"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <header class="site-header">
+        {
+          NAV.length > 0 && (
+            <nav>
+              {NAV.map((item) => (
+                <a href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined}>
+                  {item.label}
+                </a>
+              ))}
+            </nav>
+          )
+        }
+      </header>
+
+      <main>
+        <slot />
+      </main>
+
+      <footer class="site-footer">
+        <span>{NAME} · {CITY}</span>
+        <nav>
+          {LINKS.map((link) => <a href={link.href}>{link.label}</a>)}
+        </nav>
+      </footer>
+    </div>
+  </body>
+</html>
