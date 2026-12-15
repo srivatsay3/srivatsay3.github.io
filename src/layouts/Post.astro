@@ -1,0 +1,54 @@
+---
+// Layout for one post: title, date, the post itself, then a "cite this" block.
+import 'katex/dist/katex.min.css';
+import Base from './Base.astro';
+import { NAME } from '../consts';
+import { longDate, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { title, description, date, draft } = post.data;
+const url = new URL(`/writing/${post.id}/`, Astro.site).href;
+
+// Citation, built from the post's title and date.
+const year = date.getUTCFullYear();
+const month = date.toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+const lastName = NAME.trim().split(/\s+/).pop() ?? 'author';
+const firstWord = title.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/)[0] ?? 'post';
+const key = `${lastName.toLowerCase()}${year}${firstWord}`;
+const citeText = `${NAME}, "${title}", ${month} ${year}. ${url}`;
+const bibtex = `@misc{${key},
+  author = {${NAME}},
+  title  = {${title}},
+  year   = {${year}},
+  month  = {${month.toLowerCase()}},
+  url    = {${url}}
+}`;
+---
+
+<Base title={title} description={description}>
+  <article class="post">
+    <header class="post-header">
+      <h1>{title}</h1>
+      <p class="post-meta">
+        <time datetime={date.toISOString()}>{longDate(date)}</time>
+        {draft && <span> · draft, only visible locally</span>}
+      </p>
+    </header>
+
+    <div class="prose">
+      <slot />
+    </div>
+
+    <section class="cite" aria-labelledby="cite-heading">
+      <h2 id="cite-heading">Cite this post</h2>
+      <p>{citeText}</p>
+      <pre><code>{bibtex}</code></pre>
+    </section>
+
+    <p class="back"><a href="/writing/">← All writing</a></p>
+  </article>
+</Base>

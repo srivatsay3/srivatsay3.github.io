@@ -1,6 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import PostList from '../components/PostList.astro';
 import { NAME, INTRO, LINKS } from '../consts';
+import { getPosts } from '../lib/posts';
+
+// The homepage shows the latest few posts; /writing/ has them all.
+const SHOW = 5;
+const posts = await getPosts();
 ---
 
 <Base>
@@ -19,5 +25,17 @@ import { NAME, INTRO, LINKS } from '../consts';
     </p>
   </section>
 
-  {/* The Writing list goes here in step 3. */}
+  {
+    posts.length > 0 && (
+      <section class="home-writing">
+        <h2 class="section-label">Writing</h2>
+        <PostList posts={posts.slice(0, SHOW)} />
+        {posts.length > SHOW && (
+          <p class="more">
+            <a href="/writing/">All writing →</a>
+          </p>
+        )}
+      </section>
+    )
+  }
 </Base>

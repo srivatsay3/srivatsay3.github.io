@@ -2,6 +2,7 @@
 // The frame every page shares: <head>, top menu, footer.
 import '../styles/global.css';
 import { NAME, CITY, DESCRIPTION, LINKS, NAV } from '../consts';
+import { getPosts } from '../lib/posts';
 
 interface Props {
   title?: string;
@@ -12,6 +13,10 @@ const { title, description = DESCRIPTION } = Astro.props;
 const pageTitle = title ? `${title} · ${NAME}` : NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
+
+// "Writing" joins the top menu by itself once there's a post to read.
+const hasPosts = (await getPosts()).length > 0;
+const nav = hasPosts ? [{ label: 'Writing', href: '/writing/' }, ...NAV] : NAV;
 ---
 
 <!doctype html>
@@ -33,10 +38,11 @@ const path = Astro.url.pathname;
   <body>
     <div class="container">
       <header class="site-header">
+        {path !== '/' && <a class="home-link" href="/">{NAME}</a>}
         {
-          NAV.length > 0 && (
+          nav.length > 0 && (
             <nav>
-              {NAV.map((item) => (
+              {nav.map((item) => (
                 <a href={item.href} aria-current={path.startsWith(item.href) ? 'page' : undefined}>
                   {item.label}
                 </a>

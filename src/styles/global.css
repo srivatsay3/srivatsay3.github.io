@@ -63,8 +63,10 @@ main { flex: 1; }
   font-size: 15px;
 }
 
+.site-header nav { display: flex; gap: 22px; }
 .site-header a { color: var(--muted); text-decoration: none; }
 .site-header a:hover, .site-header a[aria-current='page'] { color: var(--text); }
+.site-header .home-link { margin-right: auto; color: var(--text); font-weight: 500; }
 
 .site-footer {
   margin-top: 120px;
@@ -107,6 +109,218 @@ main { flex: 1; }
 .intro .links a { color: var(--muted); }
 .intro .links a:hover { color: var(--text); }
 
+/* ---------- Post lists ---------- */
+
+.section-label {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.home-writing { margin-top: 80px; }
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.post-list li { border-bottom: 1px solid var(--rule); }
+
+.post-list a {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+  padding: 13px 0;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.post-list a:hover span { color: var(--muted); }
+
+.post-list time {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.post-list span { font-size: 19px; line-height: 1.4; }
+.draft-tag { font-size: 14px; color: var(--muted); }
+
+.more { margin: 20px 0 0; font-size: 15px; }
+.more a { color: var(--muted); }
+
+/* ---------- Simple pages (Writing, About) ---------- */
+
+.page { padding-top: 72px; }
+
+.page-title {
+  margin: 0 0 32px;
+  font-size: 34px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.muted { color: var(--muted); }
+
+/* ---------- A post ---------- */
+
+.post { padding-top: 72px; }
+
+.post-header h1 {
+  margin: 0 0 10px;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.post-meta {
+  margin: 0 0 48px;
+  font-size: 15px;
+  color: var(--muted);
+}
+
+.prose { counter-reset: sidenote; }
+
+.prose p, .prose ul, .prose ol, .prose blockquote, .prose table { margin: 0 0 1.25em; }
+.prose ul, .prose ol { padding-left: 1.4em; }
+.prose li + li { margin-top: 0.3em; }
+.prose strong { font-weight: 600; }
+
+.prose h2, .prose h3 {
+  margin: 2.2em 0 0.6em;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.prose h2 { font-size: 25px; }
+.prose h3 { font-size: 20px; }
+
+.prose blockquote {
+  margin-left: 0;
+  padding-left: 1.2em;
+  border-left: 2px solid var(--rule);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.prose hr { border: none; border-top: 1px solid var(--rule); margin: 3em 0; }
+
+/* Code */
+code, pre { font-family: var(--mono); }
+
+.prose :not(pre) > code {
+  font-size: 0.82em;
+  background: #F2ECDF;
+  padding: 0.12em 0.35em;
+  border-radius: 4px;
+}
+
+pre {
+  font-size: 14px;
+  line-height: 1.55;
+  padding: 16px 20px;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 0 0 1.5em;
+}
+
+/* Shiki colors the code; this keeps the block's background on-palette. */
+pre.astro-code, .cite pre { background-color: #F2ECDF !important; }
+
+/* Tables */
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.prose th, .prose td {
+  text-align: left;
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.prose th { font-weight: 600; }
+
+/* Math */
+.katex { font-size: 1.05em; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.25em 0; margin: 1.4em 0; }
+
+/* Figures */
+.figure { margin: 2em 0; }
+.figure img, .figure svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.figure figcaption {
+  margin-top: 0.7em;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+@media (min-width: 1000px) {
+  .figure.wide { margin-left: -100px; margin-right: -100px; }
+}
+
+/* Sidenotes: numbered notes in the right margin on wide screens */
+.sidenote-ref { counter-increment: sidenote; }
+.sidenote-ref::after {
+  content: counter(sidenote);
+  font-size: 0.7em;
+  vertical-align: super;
+  line-height: 0;
+  margin-left: 1px;
+  color: var(--muted);
+}
+
+.sidenote {
+  float: right;
+  clear: right;
+  width: 210px;
+  margin-right: -250px;
+  margin-top: 0.25em;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.sidenote::before { content: counter(sidenote) '. '; }
+
+@media (max-width: 1219px) {
+  .sidenote {
+    display: block;
+    float: none;
+    width: auto;
+    margin: 0.6em 0 0.8em 1.2em;
+  }
+}
+
+/* Footnotes (Markdown's [^1] syntax) */
+.prose .footnotes {
+  margin-top: 3em;
+  padding-top: 1em;
+  border-top: 1px solid var(--rule);
+  font-size: 15px;
+  color: var(--muted);
+}
+.prose .footnotes h2 { font-size: 15px; margin-top: 0; }
+
+/* Citation block at the end of each post */
+.cite {
+  margin-top: 64px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+  font-size: 15px;
+  color: var(--muted);
+}
+.cite h2 { margin: 0 0 8px; font-size: 15px; font-weight: 500; }
+.cite p { margin: 0 0 12px; }
+.cite pre { font-size: 12.5px; color: var(--text); }
+
+.back { margin: 40px 0 0; font-size: 15px; }
+.back a { color: var(--muted); }
+
 /* ---------- Small screens ---------- */
 
 @media (max-width: 600px) {
@@ -115,5 +329,9 @@ main { flex: 1; }
   .intro { padding-top: 64px; }
   .intro h1 { font-size: 38px; }
   .intro .lede { font-size: 19px; }
+  .page, .post { padding-top: 48px; }
+  .post-header h1, .page-title { font-size: 28px; }
+  .post-list a { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; }
+  .post-list span { font-size: 18px; }
   .site-footer { margin-top: 88px; }
 }

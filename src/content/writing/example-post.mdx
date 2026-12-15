@@ -1,0 +1,62 @@
+---
+title: How posts work on this site
+description: A template post that shows every feature. It's a draft, so it never goes live.
+date: 2026-12-14
+---
+
+import Sidenote from '../../components/Sidenote.astro';
+import Figure from '../../components/Figure.astro';
+
+This is a draft, so it only shows up while you preview with `npm run dev`. Copy this file to start a new post, change the front matter at the top, and set `draft: false` (or delete that line) when it's ready to publish.
+
+Posts are plain Markdown with a few extras. Write paragraphs as normal text, use `**bold**` and `*italics*`, and link with `[text](https://example.com)`.
+
+## Margin notes
+
+A margin note sits beside the line it belongs to<Sidenote>On narrow screens, like a phone, the note drops in below the line instead of sitting in the margin.</Sidenote> and keeps asides out of the main text. Write it right after the word it refers to, with no space before `<Sidenote>`.
+
+For notes that belong at the end instead, use a regular footnote.[^1]
+
+## Math
+
+Inline math goes between single dollar signs, like $\mathcal{L}(\theta) = -\log p_\theta(y \mid x)$. Display math goes between double dollar signs on their own lines:
+
+$$
+\mathrm{softmax}(z)_i = \frac{e^{z_i}}{\sum_{j=1}^{n} e^{z_j}}
+$$
+
+It's turned into HTML when the site builds, so readers' browsers don't have to do any work.
+
+## Code
+
+Fence code with three backticks and the language name. Highlighting happens when the site builds.
+
+```python
+import torch
+
+def kl_divergence(p_logits: torch.Tensor, q_logits: torch.Tensor) -> torch.Tensor:
+    p = p_logits.log_softmax(-1)
+    q = q_logits.log_softmax(-1)
+    return (p.exp() * (p - q)).sum(-1).mean()
+```
+
+## Figures
+
+Put images in `public/figures/` and show them with a caption:
+
+<Figure
+  src="/figures/example-figure.svg"
+  alt="A line falling steeply, then flattening out"
+  caption="Figure 1. Add wide to let a figure run past the text column on big screens."
+/>
+
+## Tables and quotes
+
+| Setting | Value |
+| --- | --- |
+| Learning rate | 3e-4 |
+| Batch size | 256 |
+
+> Block quotes look like this.
+
+[^1]: Footnotes are collected at the bottom of the post, above the citation block.

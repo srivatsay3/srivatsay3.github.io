@@ -1,0 +1,26 @@
+---
+// Ruled list of posts: date in the left column, title on the right.
+import { shortDate, type Post } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+---
+
+<ul class="post-list">
+  {
+    posts.map((post) => (
+      <li>
+        <a href={`/writing/${post.id}/`}>
+          <time datetime={post.data.date.toISOString()}>{shortDate(post.data.date)}</time>
+          <span>
+            {post.data.title}
+            {post.data.draft && <em class="draft-tag"> draft</em>}
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>

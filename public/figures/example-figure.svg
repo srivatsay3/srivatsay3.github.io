@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 260" role="img" aria-label="A line falling steeply, then flattening out">
+  <g fill="none" stroke="#282828" stroke-width="1">
+    <line x1="48" y1="20" x2="48" y2="220" stroke="#B8AE9C"/>
+    <line x1="48" y1="220" x2="540" y2="220" stroke="#B8AE9C"/>
+    <path d="M48 36 C 110 150, 170 186, 260 198 S 430 208, 540 210" stroke-width="1.5"/>
+  </g>
+  <g font-family="Georgia, serif" font-size="13" fill="#676767">
+    <text x="294" y="248" text-anchor="middle">step</text>
+    <text x="20" y="124" text-anchor="middle" transform="rotate(-90 20 124)">loss</text>
+  </g>
+</svg>

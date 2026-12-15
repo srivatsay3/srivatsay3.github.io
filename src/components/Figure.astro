@@ -1,0 +1,19 @@
+---
+// An image (or anything you put inside) with an optional caption.
+//   <Figure src="/figures/plot.svg" alt="What the image shows" caption="Figure 1. ..." />
+// Put image files in public/figures/ and refer to them as /figures/name.svg
+interface Props {
+  src?: string;
+  alt?: string;
+  caption?: string;
+  /** Let the figure run wider than the text column on big screens. */
+  wide?: boolean;
+}
+
+const { src, alt = '', caption, wide = false } = Astro.props;
+---
+
+<figure class:list={['figure', { wide }]}>
+  {src ? <img src={src} alt={alt} loading="lazy" decoding="async" /> : <slot />}
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

@@ -1,0 +1,15 @@
+---
+// /writing/: every post, newest first.
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts } from '../../lib/posts';
+
+const posts = await getPosts();
+---
+
+<Base title="Writing">
+  <section class="page">
+    <h1 class="page-title">Writing</h1>
+    {posts.length > 0 ? <PostList posts={posts} /> : <p class="muted">The first post is on its way.</p>}
+  </section>
+</Base>
