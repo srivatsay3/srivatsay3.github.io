@@ -1,0 +1,48 @@
+---
+// The canvas behind a post's opening. The post layout places it when the
+// post's folder has an art.json file. The script is bundled by Astro, runs
+// after the page has painted, and leaves the post as-is if anything fails.
+
+interface Props {
+  /** URL of the post's art.json */
+  src: string;
+}
+
+const { src } = Astro.props;
+---
+
+<div class="hero-art" data-src={src} aria-hidden="true">
+  <canvas></canvas>
+</div>
+
+<script>
+  import { startHero } from './frame';
+  import { loadArt } from './port';
+
+  async function run() {
+    const wrap = document.querySelector<HTMLElement>('.hero-art');
+    const header = document.querySelector<HTMLElement>('.site-header');
+    const title = document.querySelector<HTMLElement>('.hero-title-text');
+    const text = document.querySelector<HTMLElement>('.prose');
+    if (!wrap || !header || !title || !text || !wrap.dataset.src) return;
+
+    try {
+      const [field] = await Promise.all([
+        loadArt(wrap.dataset.src),
+        document.fonts.load('15px "Latin Modern Mono"'),
+      ]);
+      startHero({ wrap, canvas: wrap.querySelector('canvas')!, header, title, text }, field);
+    } catch (err) {
+      // the post reads fine without the art: fall back to the plain title layout
+      console.warn('Post art skipped:', err);
+      document.documentElement.classList.add('no-art');
+      wrap.remove();
+    }
+  }
+
+  // let the page paint and settle first
+  const ric = (window as any).requestIdleCallback;
+  const idle = (fn: () => void) => (ric ? ric(fn, { timeout: 800 }) : setTimeout(fn, 1));
+  if (document.readyState === 'complete') idle(run);
+  else addEventListener('load', () => idle(run), { once: true });
+</script>

@@ -2,10 +2,13 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-// Posts are .md or .mdx files in src/content/writing/.
-// The file name becomes the URL: my-post.mdx -> /writing/my-post/
+// Each post is a folder in posts/ (at the top of the project):
+//   posts/my-post/index.mdx   the post         ->  /writing/my-post/
+//   posts/my-post/art.json    optional opening art, from the art generator
+//   posts/my-post/*.png       optional images used by the post
+// Make a new one with:  npm run new "My post title"
 const writing = defineCollection({
-  loader: glob({ base: './src/content/writing', pattern: '**/*.{md,mdx}' }),
+  loader: glob({ base: './posts', pattern: '**/*.{md,mdx}' }),
   schema: z.object({
     title: z.string(),
     description: z.string().optional(),

@@ -2,7 +2,8 @@
 // Layout for one post: title, date, the post itself, then a "cite this" block.
 import 'katex/dist/katex.min.css';
 import Base from './Base.astro';
-import { NAME } from '../consts';
+import Art from '../art/Art.astro';
+import { NAME } from '../../site.config';
 import { longDate, type Post } from '../lib/posts';
 
 interface Props {
@@ -11,6 +12,16 @@ interface Props {
 
 const { post } = Astro.props;
 const { title, description, date, draft } = post.data;
+
+// Opening art: an art.json file in the post's folder. Vite copies each one into
+// the built site and gives back its URL. Posts without one get the plain header.
+const artFiles = import.meta.glob<string>('/posts/**/art.json', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+const folder = post.filePath ? '/' + post.filePath.replace(/[/][^/]+$/, '') : '';
+const art = folder ? artFiles[`${folder}/art.json`] : undefined;
 const url = new URL(`/writing/${post.id}/`, Astro.site).href;
 
 // Citation, built from the post's title and date.
@@ -29,15 +40,30 @@ const bibtex = `@misc{${key},
 }`;
 ---
 
-<Base title={title} description={description}>
-  <article class="post">
-    <header class="post-header">
-      <h1>{title}</h1>
-      <p class="post-meta">
-        <time datetime={date.toISOString()}>{longDate(date)}</time>
-        {draft && <span> · draft, only visible locally</span>}
-      </p>
-    </header>
+<Base title={title} description={description} overlay={!!art}>
+  {art && <Art src={art} />}
+  <article class:list={['post', { 'with-hero': !!art }]}>
+    {
+      art ? (
+        <header class="hero-title">
+          <div class="hero-title-text">
+            <h1>{title}</h1>
+            <p class="post-meta">
+              <time datetime={date.toISOString()}>{longDate(date)}</time>
+              {draft && <span> · draft</span>}
+            </p>
+          </div>
+        </header>
+      ) : (
+        <header class="post-header">
+          <h1>{title}</h1>
+          <p class="post-meta">
+            <time datetime={date.toISOString()}>{longDate(date)}</time>
+            {draft && <span> · draft, only visible locally</span>}
+          </p>
+        </header>
+      )
+    }
 
     <div class="prose">
       <slot />

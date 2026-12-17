@@ -1,19 +1,31 @@
 ---
 // An image (or anything you put inside) with an optional caption.
-//   <Figure src="/figures/plot.svg" alt="What the image shows" caption="Figure 1. ..." />
-// Put image files in public/figures/ and refer to them as /figures/name.svg
+//
+// Image kept in the post's folder (recommended):
+//   import plot from './plot.png';
+//   <Figure src={plot} alt="What the image shows" caption="Figure 1. ..." />
+//
+// Image in public/figures/ (shared between posts):
+//   <Figure src="/figures/plot.svg" alt="..." caption="..." />
+//
+// Add `wide` to let it run past the text column on big screens.
+import type { ImageMetadata } from 'astro';
+
 interface Props {
-  src?: string;
+  src?: string | ImageMetadata;
   alt?: string;
   caption?: string;
-  /** Let the figure run wider than the text column on big screens. */
   wide?: boolean;
 }
 
 const { src, alt = '', caption, wide = false } = Astro.props;
+// an imported image (png, jpg, svg…) carries its URL and size; a string is a plain URL
+const meta = typeof src === 'string' ? undefined : (src as ImageMetadata | undefined);
+const url = typeof src === 'string' ? src : meta?.src;
+const size = meta?.width ? { width: meta.width, height: meta.height } : {};
 ---
 
 <figure class:list={['figure', { wide }]}>
-  {src ? <img src={src} alt={alt} loading="lazy" decoding="async" /> : <slot />}
+  {url ? <img src={url} alt={alt} loading="lazy" decoding="async" {...size} /> : <slot />}
   {caption && <figcaption>{caption}</figcaption>}
 </figure>

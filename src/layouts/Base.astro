@@ -1,15 +1,18 @@
 ---
 // The frame every page shares: <head>, top bar, footer.
 import '../styles/global.css';
-import { NAME, DESCRIPTION, LINKS, NAV } from '../consts';
+import { NAME, DESCRIPTION, LINKS, NAV } from '../../site.config';
 import { getPosts } from '../lib/posts';
 
 interface Props {
   title?: string;
   description?: string;
+  /** The header floats over a post's art and fades as you scroll. */
+  overlay?: boolean;
 }
 
-const { title, description = DESCRIPTION } = Astro.props;
+const { title, description, overlay = false } = Astro.props;
+const desc = description || DESCRIPTION;
 const pageTitle = title ? `${title} · ${NAME}` : NAME;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 
@@ -33,13 +36,13 @@ const year = new Date().getFullYear();
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
-    <meta name="description" content={description} />
+    <meta name="description" content={desc} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/lmroman10-regular.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <header class="site-header">
+    <header class:list={['site-header', { overlay }]}>
       {!isHome && <a class="home-link" href="/">{NAME}</a>}
       {
         nav.length > 0 && (

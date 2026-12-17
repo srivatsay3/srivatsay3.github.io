@@ -1,13 +1,12 @@
 ---
 title: How posts work on this site
-description: A template post that shows every feature. It's a draft, so it never goes live.
+description: A tour of everything a post can do.
 date: 2026-12-14
 ---
 
-import Sidenote from '../../components/Sidenote.astro';
-import Figure from '../../components/Figure.astro';
+Every post is a folder in `posts/`. This one is `posts/example-post/`, and the text you're reading is its `index.mdx`. Start a new post with `npm run new "Your title"`, and see `README.md` for the whole routine.
 
-This is a draft, so it only shows up while you preview with `npm run dev`. Copy this file to start a new post, change the front matter at the top, and set `draft: false` (or delete that line) when it's ready to publish.
+The art at the top comes from the `art.json` file in this post's folder. Any post with an `art.json` opens this way, and posts without one get a plain title.
 
 Posts are plain Markdown with a few extras. Write paragraphs as normal text, use `**bold**` and `*italics*`, and link with `[text](https://example.com)`.
 

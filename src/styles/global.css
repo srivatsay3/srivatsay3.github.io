@@ -332,6 +332,56 @@ pre.astro-code, .cite pre { background-color: var(--code-bg) !important; }
 .back { margin: 40px 0 0; font-size: 15px; }
 .back a { color: var(--muted); }
 
+/* ---------- Post opening with art (posts with a `hero` in front matter) ---------- */
+
+/* The art sits behind everything, fixed to the window, and fades in once drawn. */
+.hero-art {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.hero-art.ready { opacity: 1; }
+.hero-art canvas { display: block; width: 100%; height: 100%; }
+
+/* The header floats over the art and fades as you scroll (the script handles the fade). */
+.site-header.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+}
+.site-header.overlay a { text-shadow: 0 0 3px var(--bg); }
+
+.post.with-hero { position: relative; z-index: 2; padding-top: 0; }
+
+/* If a post's art.json can't be used, show the plain title layout instead. */
+.no-art .site-header.overlay { position: static; }
+.no-art .hero-title { height: auto; display: block; padding: 48px 0 0; text-align: left; margin-bottom: 48px; }
+
+/* First screen: only the art and the title, with the title near the bottom. */
+.hero-title {
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 10vh;
+  text-align: center;
+  margin-bottom: 40px;
+}
+.hero-title h1 {
+  margin: 0 0 14px;
+  font-size: clamp(34px, 4.6vw, 52px);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.hero-title .post-meta { margin: 0; }
+
 /* Small text stays crisp without the extra stroke. */
 .site-footer, .sidenote, .cite, .figure figcaption, .prose .footnotes, .draft-tag {
   -webkit-text-stroke: 0;
@@ -347,6 +397,8 @@ pre.astro-code, .cite pre { background-color: var(--code-bg) !important; }
   .intro h1 { font-size: 38px; }
   .intro .lede { font-size: 20px; }
   .page, .post { padding-top: 32px; }
+  .post.with-hero { padding-top: 0; }
+  .hero-title { padding-bottom: 12vh; }
   .post-header h1, .page-title { font-size: 28px; }
   .post-list a { grid-template-columns: 80px minmax(0, 1fr); gap: 12px; }
   .post-list span { font-size: 19px; }
