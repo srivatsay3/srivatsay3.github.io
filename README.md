@@ -102,7 +102,11 @@ import lossCurve from './loss-curve.png';
 <Figure src={lossCurve} alt="Loss falling over training" caption="Figure 1. Training loss." />
 ```
 
-### Change your name, intro line or links
+### Change the homepage text
+
+Edit **`intro.md`** at the top of the project: one paragraph per block, links as `[text](https://…)`.
+
+### Change your name or links
 
 Edit **`site.config.ts`** at the top of the project.
 
@@ -153,7 +157,8 @@ website/
 │   └── example-post/
 │       ├── index.mdx        the post
 │       └── art.json         its opening art (optional)
-├── site.config.ts       ← your name, intro line and links   (you'll work here)
+├── intro.md             ← the text under your name on the homepage   (you'll work here)
+├── site.config.ts       ← your name and links   (you'll work here)
 ├── public/              ← files served as they are: fonts, favicon, shared images
 ├── scripts/             ← what `npm run new` and `npm run posts` run
 └── src/                 ← how the site is built (only needed to change the site itself)

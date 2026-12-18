@@ -115,10 +115,11 @@ main { flex: 1; }
 }
 
 .intro .lede {
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.5;
+  font-size: 21px;
+  line-height: 1.55;
 }
+.intro .lede p { margin: 0 0 0.8em; }
+.intro .lede p:last-child { margin-bottom: 0; }
 
 /* ---------- Post lists ---------- */
 
@@ -395,7 +396,7 @@ pre.astro-code, .cite pre { background-color: var(--code-bg) !important; }
   .container { padding: 0 20px 40px; }
   .intro { padding-top: 56px; }
   .intro h1 { font-size: 38px; }
-  .intro .lede { font-size: 20px; }
+  .intro .lede { font-size: 19px; }
   .page, .post { padding-top: 32px; }
   .post.with-hero { padding-top: 0; }
   .hero-title { padding-bottom: 12vh; }

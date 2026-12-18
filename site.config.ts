@@ -2,15 +2,13 @@
 
 export const NAME = 'Srivatsa Yanamandra';
 
-// The line under your name on the homepage.
-export const INTRO = 'AI safety researcher';
+// The paragraphs under your name on the homepage are in intro.md.
 
 // Used for the page description in search results and link previews.
-export const DESCRIPTION = 'Srivatsa Yanamandra, AI safety researcher.';
+export const DESCRIPTION = 'Srivatsa Yanamandra works on situational awareness, deception, and scheming in AI systems.';
 
 // Links in the footer. Remove any you don't use.
 export const LINKS = [
-  { label: 'Email', href: 'mailto:srivatsay3@gmail.com' },
   { label: 'GitHub', href: 'https://github.com/srivatsay3' },
   { label: 'X', href: 'https://x.com/srivatsay3' },
 ];
