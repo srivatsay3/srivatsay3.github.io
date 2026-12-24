@@ -11,12 +11,12 @@
 @font-face { font-family: 'Latin Modern Mono'; src: url('/fonts/lmmono10-regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 
 :root {
-  --bg: #FBF7EF;          /* soft cream; try #F7F1E3 for warmer */
+  --bg: #F9F8F5;          /* warm white; #FBF7EF was the old cream */
   --text: #1C1C1C;        /* near-black; Latin Modern is thin, so keep it dark */
-  --code-bg: #F2ECDF;     /* behind code */
+  --code-bg: #F0EEE9;     /* behind code */
   --muted: #676767;       /* dates, labels, footer */
-  --rule: #E4DCCB;        /* hairlines */
-  --link-line: #A79E8C;   /* underline color for links in text */
+  --rule: #E2E0DA;        /* hairlines */
+  --link-line: #A8A49B;   /* underline color for links in text */
 
   --serif: 'Latin Modern Roman', 'CMU Serif', Georgia, serif;
   --mono: 'Latin Modern Mono', ui-monospace, SFMono-Regular, Menlo, monospace;

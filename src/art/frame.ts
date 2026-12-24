@@ -14,7 +14,7 @@ import type { Field, Sample } from './types';
 import { clamp, fbm, hash, lerp, smooth } from './util';
 
 const CHARS = ' .:-=+*xX#%@';
-const BG = [251, 247, 239];
+const BG = [249, 248, 245]; // the page background, --bg in global.css
 const COOL = [[31, 58, 95], [42, 127, 143]];
 const WARM = [[217, 138, 61], [179, 69, 44]];
 const FPS_MS = 100;         // 10 frames a second: the drift is slow, so this is plenty

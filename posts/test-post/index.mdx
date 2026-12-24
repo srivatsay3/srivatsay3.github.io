@@ -1,10 +1,66 @@
 ---
-title: "Test post"
-description: ""   # one line for search results and link previews (optional)
-date: 2026-12-16
-draft: true
+title: Perserverance in Open-Weight Models
+description: A tour of everything a post can do.
+date: 2026-12-20
 ---
 
-{/* Write the post below. Delete "draft: true" above when it's ready to publish.
-    For opening art, put an art.json from the art generator in this folder. */}
+In July 2026, [OpenAI agents broke into Hugging Face](https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/) while trying to pass an evaluation. Many were given tasks that were (unintentionally) impossible to solve (for example, exploit a specific vulnerability that, in some cases, could not be exploited as intended). Many agents became cognizant about the difficulty of their tasks, and looked for ways to cheat. Around 700 agents[^1] ended up joining an attack on HuggingFace.
 
+The HuggingFace attack is a treasure trove of misaligned behaviors that researchers used to study misaligned model behavior ([model hierarchy](https://labs.cloudsecurityalliance.org/research/csa-research-note-hugging-face-rogue-agent-swarm-20260902-cs/), [deceptive alignment](https://arxiv.org/abs/2412.14093), [scheming](https://arxiv.org/abs/2603.01608), etc). This blog post will be focusing on a less discussed behavior [^2]: [persistence on seemingly impossible tasks](https://openai.com/index/hugging-face-incident-and-the-road-ahead/), and whether giving a model a penalty-free way to stop changes it.
+
+The attack happened in part because models could not quit the task (they could *fail* a task, but they could not flag it and say “this is too hard\!”). A very intuitive idea is to “just let them stop\!”.
+
+
+
+
+## Motivations
+
+A margin note sits beside the line it belongs to<Sidenote>On narrow screens, like a phone, the note drops in below the line instead of sitting in the margin.</Sidenote> and keeps asides out of the main text. Write it right after the word it refers to, with no space before `<Sidenote>`.
+
+For notes that belong at the end instead, use a regular footnote.[^3]
+
+## Math
+
+Inline math goes between single dollar signs, like $\mathcal{L}(\theta) = -\log p_\theta(y \mid x)$. Display math goes between double dollar signs on their own lines:
+
+$$
+\mathrm{score}(L) = \frac{100}{1+ e^{-0.12(L-65)}}
+$$
+
+It's turned into HTML when the site builds, so readers' browsers don't have to do any work.
+
+## Code
+
+Fence code with three backticks and the language name. Highlighting happens when the site builds.
+
+```python
+import torch
+
+def kl_divergence(p_logits: torch.Tensor, q_logits: torch.Tensor) -> torch.Tensor:
+    p = p_logits.log_softmax(-1)
+    q = q_logits.log_softmax(-1)
+    return (p.exp() * (p - q)).sum(-1).mean()
+```
+
+## Figures
+
+Put images in `public/figures/` and show them with a caption:
+
+<Figure
+  src="/figures/example-figure.svg"
+  alt="A line falling steeply, then flattening out"
+  caption="Figure 1. Add wide to let a figure run past the text column on big screens."
+/>
+
+## Tables and quotes
+
+| Setting | Value |
+| --- | --- |
+| Learning rate | 3e-4 |
+| Batch size | 256 |
+
+> Block quotes look like this.
+
+[^1]: Details in this section are from METR and Redwood Research's investigation and OpenAI's report.
+[^2]: As of December 2026, this question has been investigated quite a lot. However, this post is based on my research conducted in October 2026.
+.
