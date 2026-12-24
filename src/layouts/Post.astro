@@ -1,17 +1,30 @@
 ---
-// Layout for one post: title, date, the post itself, then a "cite this" block.
+// Layout for one post: title, date, contents in the margin, the post itself, then a "cite this" block.
 import 'katex/dist/katex.min.css';
 import Base from './Base.astro';
 import Art from '../art/Art.astro';
+import Toc from '../components/Toc.astro';
+import type { MarkdownHeading } from 'astro';
 import { NAME } from '../../site.config';
 import { longDate, type Post } from '../lib/posts';
 
 interface Props {
   post: Post;
+  headings?: MarkdownHeading[];
 }
 
-const { post } = Astro.props;
-const { title, description, date, draft } = post.data;
+const { post, headings = [] } = Astro.props;
+const { title, description, date, draft, toc } = post.data;
+
+// Table of contents in the left margin: the post's ## and ### headings, plus an
+// "Introduction" entry when there's text before the first heading.
+const sections = headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
+const opening = (post.body ?? '')
+  .replace(/\{\/\*[\s\S]*?\*\/\}/g, '') // MDX comments
+  .replace(/^(import|export)\s.*$/gm, '')
+  .trim();
+const intro = opening.length > 0 && !/^(#|<h[1-6])/.test(opening);
+const showToc = toc && sections.filter((h) => h.depth === 2).length + (intro ? 1 : 0) >= 2;
 
 // Opening art: an art.json file in the post's folder. Vite copies each one into
 // the built site and gives back its URL. Posts without one get the plain header.
@@ -65,8 +78,11 @@ const bibtex = `@misc{${key},
       )
     }
 
-    <div class="prose">
-      <slot />
+    <div class="post-body">
+      {showToc && <Toc headings={sections} intro={intro} />}
+      <div class="prose" id="post-start">
+        <slot />
+      </div>
     </div>
 
     <section class="cite" aria-labelledby="cite-heading">

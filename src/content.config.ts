@@ -15,6 +15,8 @@ const writing = defineCollection({
     date: z.coerce.date(),
     // Drafts show while you preview with `npm run dev`, never on the live site.
     draft: z.boolean().default(false),
+    // The contents list in the left margin. Set to false to hide it for this post.
+    toc: z.boolean().default(true),
   }),
 });
 

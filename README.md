@@ -123,7 +123,7 @@ Posts are Markdown (`.mdx`), plus a few extras that work in every post without a
 | You write | You get |
 | --- | --- |
 | `**bold**`, `*italics*`, `[a link](https://…)` | the usual Markdown |
-| `## Heading` | a section heading |
+| `## Heading` | a section heading, listed in the contents in the left margin (`###` for subsections) |
 | `$x^2$` and, on their own lines, `$$ … $$` | math, inline and displayed |
 | ```` ```python ```` … ```` ``` ```` | highlighted code |
 | `word<Sidenote>An aside.</Sidenote>` | a numbered note in the margin (it moves below the line on phones) |
@@ -141,10 +141,11 @@ title: "Why evals are hard"
 description: "One line for search results and link previews."   # optional
 date: 2026-12-16
 draft: true                                                      # delete to publish
+toc: false                                                       # optional: hide the contents list
 ---
 ```
 
-Every post automatically gets a "Cite this post" block with BibTeX at the end.
+Every post automatically gets a "Cite this post" block with BibTeX at the end. On wide screens, a post with two or more sections also gets a contents list in the left margin that follows you as you read.
 
 ---
 
@@ -172,6 +173,7 @@ website/
     │   └── Post.astro           a post: title or opening art, the text, the citation
     ├── components/          pieces used inside pages and posts
     │   ├── Sidenote.astro       margin notes
+    │   ├── Toc.astro            the contents list beside a post
     │   ├── Figure.astro         images with captions
     │   └── PostList.astro       the dated list of posts
     ├── art/                 shows a post's art.json (see src/art/README.md)

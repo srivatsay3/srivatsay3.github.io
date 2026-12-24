@@ -1,0 +1,183 @@
+---
+// The table of contents in a post's left margin, built from its ## and ### headings.
+// It stays in view as you read: the current section is darkened and a small dot
+// slides beside it. Sections with ### subsections get a › on hover to open them.
+// Shown on wide screens only, and only for posts with at least two sections.
+// Turn it off for one post with `toc: false` at the top of the post.
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  intro: boolean; // the post has text before its first heading
+}
+
+const { headings, intro } = Astro.props;
+
+type Item = { slug: string; text: string; children: Item[] };
+const items: Item[] = [];
+if (intro) items.push({ slug: 'post-start', text: 'Introduction', children: [] });
+for (const h of headings) {
+  const parent = items.at(-1);
+  if (h.depth === 3 && parent && parent.slug !== 'post-start') {
+    parent.children.push({ slug: h.slug, text: h.text, children: [] });
+  } else if (h.depth <= 3) {
+    items.push({ slug: h.slug, text: h.text, children: [] });
+  }
+}
+---
+
+<nav class="toc" aria-label="Contents" data-toc>
+  <div class="toc-inner">
+    <span class="toc-marker" aria-hidden="true"></span>
+    <ul class="toc-list">
+      {
+        items.map((item) => (
+          <li class:list={['toc-item', { 'has-children': item.children.length > 0 }]}>
+            {item.children.length > 0 && (
+              <button
+                type="button"
+                class="toc-expander"
+                aria-expanded="false"
+                aria-label={`Show subsections of ${item.text}`}
+              >
+                <span aria-hidden="true">›</span>
+              </button>
+            )}
+            <a href={`#${item.slug}`}>{item.text}</a>
+            {item.children.length > 0 && (
+              <ul class="toc-list toc-sub">
+                {item.children.map((child) => (
+                  <li class="toc-item">
+                    <a href={`#${child.slug}`}>{child.text}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</nav>
+
+<script>
+  const toc = document.querySelector<HTMLElement>('[data-toc]');
+  const inner = toc?.querySelector<HTMLElement>('.toc-inner');
+  const marker = toc?.querySelector<HTMLElement>('.toc-marker');
+  const body = toc?.closest<HTMLElement>('.post-body');
+
+  if (toc && inner && marker && body) {
+    type Entry = { link: HTMLAnchorElement; item: HTMLElement; target: HTMLElement };
+    const entries: Entry[] = [];
+    toc.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((link) => {
+      const target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+      const item = link.closest<HTMLElement>('.toc-item');
+      if (target && item) entries.push({ link, item, target });
+    });
+
+    // Where a heading counts as "reached": just below the top of the window.
+    const LINE = 32;
+    const withArt = !!document.querySelector('.post.with-hero');
+    // Things that reach into the left margin. The contents step aside while one passes.
+    const wide = Array.from(body.querySelectorAll<HTMLElement>('.figure.wide, [data-toc-collision]'));
+
+    let active: Entry | null = null;
+    let frame = 0;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    // Sections with subsections open and close with the › button.
+    toc.querySelectorAll<HTMLElement>('.toc-item.has-children').forEach((item) => {
+      const button = item.querySelector<HTMLButtonElement>(':scope > .toc-expander');
+      const sub = item.querySelector<HTMLElement>(':scope > .toc-sub');
+      if (!button || !sub) return;
+      sub.inert = true;
+      button.addEventListener('click', () => {
+        const open = !item.classList.contains('is-expanded');
+        sub.style.setProperty('--sub-height', `${sub.scrollHeight}px`);
+        item.classList.toggle('is-expanded', open);
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute('aria-label', `${open ? 'Hide' : 'Show'} subsections of ${item.querySelector(':scope > a')?.textContent}`);
+        sub.inert = !open;
+        schedule();
+      });
+    });
+
+    // The last heading above the line is the current section.
+    function current(): Entry | null {
+      if (!entries.length) return null;
+      const doc = document.documentElement;
+      if (scrollY + innerHeight >= doc.scrollHeight - 2) return entries[entries.length - 1];
+      let found = entries[0];
+      for (const e of entries) if (e.target.getBoundingClientRect().top <= LINE) found = e;
+      return found;
+    }
+
+    // A subsection inside a closed section shows its dot beside the section instead.
+    function visibleLink(e: Entry): HTMLAnchorElement {
+      const sub = e.link.closest<HTMLElement>('.toc-sub');
+      if (sub && sub.inert) {
+        const parent = sub.closest('.toc-item')?.querySelector<HTMLAnchorElement>(':scope > a');
+        if (parent) return parent;
+      }
+      return e.link;
+    }
+
+    function overlapsWide(): boolean {
+      if (!wide.length) return false;
+      const t = inner!.getBoundingClientRect();
+      return wide.some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.left < t.right + 24 && r.right > t.left - 24 && r.top < t.bottom + 16 && r.bottom > t.top - 16;
+      });
+    }
+
+    function update() {
+      frame = 0;
+      // Phones, tablets and narrow windows don't show the list (see global.css),
+      // so there's nothing to track until the window is wide enough.
+      if (toc!.offsetParent === null) return;
+      const cur = current();
+
+      if (cur !== active) {
+        entries.forEach((e) => {
+          e.link.classList.remove('is-active');
+          e.link.removeAttribute('aria-current');
+          e.item.classList.remove('has-active-child');
+        });
+        if (cur) {
+          cur.link.classList.add('is-active');
+          cur.link.setAttribute('aria-current', 'location');
+          cur.item.parentElement?.closest('.toc-item')?.classList.add('has-active-child');
+        }
+        active = cur;
+      }
+
+      toc!.querySelector('.is-marked')?.classList.remove('is-marked');
+      if (cur) {
+        const link = visibleLink(cur);
+        const r = link.getClientRects()[0] ?? link.getBoundingClientRect();
+        const box = inner!.getBoundingClientRect();
+        marker!.style.setProperty('--marker-y', `${r.top - box.top + inner!.scrollTop + r.height / 2}px`);
+        link.classList.add('is-marked');
+        toc!.classList.add('has-marker');
+      } else {
+        toc!.classList.remove('has-marker');
+      }
+
+      // With opening art, wait until the text has risen past the art.
+      const early = withArt && body!.getBoundingClientRect().top > innerHeight * 0.45;
+      toc!.classList.toggle('is-hidden', early || overlapsWide());
+    }
+
+    update();
+    requestAnimationFrame(() => toc.classList.add('is-ready')); // no slide-in on load
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
+    addEventListener('load', schedule);
+    inner.addEventListener('scroll', schedule, { passive: true });
+    toc.addEventListener('transitionend', schedule);
+    document.fonts?.ready.then(schedule);
+  }
+</script>

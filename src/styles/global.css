@@ -383,6 +383,136 @@ pre.astro-code, .cite pre { background-color: var(--code-bg) !important; }
 }
 .hero-title .post-meta { margin: 0; }
 
+/* ---------- Table of contents ----------
+   A post's sections, in the left margin on wide screens (src/components/Toc.astro).
+   It follows you down the page; the current section is dark, with a dot beside it.
+   Off on phones, tablets and narrow windows: it only appears from 1220px wide,
+   the same width where margin notes move into the margin. */
+
+:root {
+  --toc-width: 190px;     /* width of the list */
+  --toc-gutter: 18px;     /* room on its left for the dot and the › */
+  --toc-gap: 44px;        /* space between the list and the text */
+}
+
+.post-body { position: relative; }
+.toc { display: none; }
+
+@media (min-width: 1220px) {
+  .toc {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: calc(100% + var(--toc-gap));
+    width: calc(var(--toc-width) + var(--toc-gutter));
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-text-stroke: 0;
+    transition: opacity 0.18s ease-in-out, visibility 0s linear;
+  }
+}
+
+.toc.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease-in-out, visibility 0s linear 0.18s;
+}
+
+.toc-inner {
+  position: sticky;
+  top: 40px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding-left: var(--toc-gutter);
+}
+.toc-inner::-webkit-scrollbar { display: none; }
+
+.toc-list { list-style: none; margin: 0; padding: 0; }
+.toc-item { position: relative; margin: 0 0 0.65em; }
+
+.toc a {
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.2s ease-in-out;
+}
+.toc a:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--rule);
+  text-underline-offset: 2px;
+}
+.toc a.is-active,
+.toc .has-active-child:not(.is-expanded) > a { color: var(--text); }
+
+/* The dot that slides to the current section. */
+.toc-marker {
+  position: absolute;
+  top: 0;
+  left: calc((var(--toc-gutter) - 4px) / 2);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate3d(0, calc(var(--marker-y, 0px) - 50%), 0);
+}
+.toc.is-ready .toc-marker {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease-in-out;
+}
+.toc.has-marker .toc-marker { opacity: 1; }
+
+/* Subsections: closed until you open them with the › that appears on hover. */
+.toc-expander {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--toc-gutter));
+  width: var(--toc-gutter);
+  height: 1.4em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
+}
+.toc-expander span { display: block; transition: transform 0.2s ease-in-out; }
+.toc-item.has-children:hover > .toc-expander,
+.toc-expander:focus-visible { opacity: 1; }
+.toc-expander:focus-visible { outline: 1px solid var(--rule); }
+.toc-item.is-expanded > .toc-expander span { transform: rotate(90deg); }
+.toc-inner:has(.toc-item.has-children:hover > a.is-marked) .toc-marker { opacity: 0; }
+
+.toc-sub {
+  padding-left: 0.8em;
+  max-height: 0;
+  margin-top: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: max-height 0.24s ease-in-out, margin-top 0.24s ease-in-out, opacity 0.18s ease-in-out;
+}
+.toc-item.is-expanded > .toc-sub {
+  max-height: var(--sub-height, 20em);
+  margin-top: 0.45em;
+  opacity: 1;
+}
+.toc-sub .toc-item { margin-bottom: 0.45em; }
+
+/* Jumping to a section leaves a little room above its heading. */
+.prose h2, .prose h3, #post-start { scroll-margin-top: 24px; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
 /* Small text stays crisp without the extra stroke. */
 .site-footer, .sidenote, .cite, .figure figcaption, .prose .footnotes, .draft-tag {
   -webkit-text-stroke: 0;
