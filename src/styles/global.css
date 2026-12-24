@@ -276,13 +276,28 @@ pre.astro-code, .cite pre { background-color: var(--code-bg) !important; }
   .figure.wide { margin-left: -100px; margin-right: -100px; }
 }
 
+/* Footnote numbers: raised without pushing their line away from the others,
+   and without the link underline running under them. */
+.prose sup {
+  font-size: 0.7em;
+  line-height: 0;
+  vertical-align: baseline;
+  position: relative;
+  top: -0.5em;
+}
+.prose sup a {
+  text-decoration: none;
+  padding: 0 0.08em;
+}
+
 /* Sidenotes: numbered notes in the right margin on wide screens */
 .sidenote-ref { counter-increment: sidenote; }
 .sidenote-ref::after {
   content: counter(sidenote);
   font-size: 0.7em;
-  vertical-align: super;
   line-height: 0;
+  position: relative;
+  top: -0.5em;
   margin-left: 1px;
   color: var(--muted);
 }
