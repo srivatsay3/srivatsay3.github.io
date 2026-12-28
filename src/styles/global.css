@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------
-   Base styles: Latin Modern on cream.
+   Base styles: Latin Modern on warm white.
    Colors and sizes are variables, so most tweaks are one line here.
 ------------------------------------------------------------------- */
 
@@ -9,6 +9,12 @@
 @font-face { font-family: 'Latin Modern Roman'; src: url('/fonts/lmroman10-bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Latin Modern Roman'; src: url('/fonts/lmroman10-bolditalic.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: swap; }
 @font-face { font-family: 'Latin Modern Mono'; src: url('/fonts/lmmono10-regular.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+
+/* Pages cross-fade into each other instead of blinking. Browsers without support just load as usual. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+}
 
 :root {
   --bg: #F9F8F5;          /* warm white; #FBF7EF was the old cream */
@@ -49,8 +55,14 @@ a {
   text-decoration-thickness: 0.5px;
   text-underline-offset: 3px;
   text-decoration-color: var(--link-line);
+  transition: color 0.2s ease-out, text-decoration-color 0.2s ease-out;
 }
 a:hover { color: var(--muted); }
+
+/* Even line endings: headings split into balanced lines, and paragraphs don't end on a stray word. */
+h1, h2, h3 { text-wrap: balance; }
+p, li, figcaption, blockquote, .sidenote { text-wrap: pretty; }
+.keep { white-space: nowrap; }   /* hyphenated words in titles stay in one piece */
 
 /* ---------- Page frame ---------- */
 
@@ -151,6 +163,7 @@ main { flex: 1; }
   color: var(--text);
 }
 
+.post-list span { transition: color 0.2s ease-out; }
 .post-list a:hover span { color: var(--muted); }
 
 .post-list time {
@@ -348,12 +361,16 @@ pre.astro-code, .cite pre { background-color: var(--code-bg) !important; }
 .back { margin: 40px 0 0; font-size: 15px; }
 .back a { color: var(--muted); }
 
-/* ---------- Post opening with art (posts with a `hero` in front matter) ---------- */
+/* ---------- Post opening with art (posts with an art.json) ---------- */
 
 /* The art sits behind everything, fixed to the window, and fades in once drawn. */
 .hero-art {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100vh;
+  height: 100lvh;   /* the tallest the window gets on a phone, so the art never resizes mid-scroll */
   z-index: 0;
   pointer-events: none;
   opacity: 0;

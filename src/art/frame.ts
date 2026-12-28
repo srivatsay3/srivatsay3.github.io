@@ -1,40 +1,28 @@
 // The frame: everything about how a post's art looks and behaves on the page.
-// Generators (src/generators) only describe the image; this file decides the
-// characters, palette, clearings, edges, scroll choreography and animation.
+// An art file only describes the image; this file decides the characters,
+// palette, clearings, edges, scroll choreography and motion.
 //
-// Kept light on purpose:
-// - nothing runs until the page has painted, and the art fades in when ready
-// - per-cell values that don't change (header clearings, edges, dissolve order)
-//   are computed once per resize, not every frame
-// - characters are drawn as whole rows per colour, not one call per character
-// - it updates 10 times a second, stops when scrolled past or the tab is hidden,
-//   and falls back to a still image on slow devices or with reduced motion
+// The drawing happens on the graphics chip (WebGL), so scrolling stays smooth:
+// - setup()   once: draws the characters into a small sheet and compiles the shader
+// - layout()  once per window size: per-cell values that never change
+// - keyframe() 4 times a second: the drifting image, on a coarse grid
+// - draw()    every frame: a handful of numbers; the shader does the rest,
+//             blending between keyframes so the drift is continuous
+// It stops when you scroll past it or switch tabs, and holds still with reduced
+// motion or data saver on, or on a device that can't keep up.
 
 import type { Field, Sample } from './types';
-import { clamp, fbm, hash, lerp, smooth } from './util';
+import { clamp, fbm, hash, smooth } from './util';
 
 const CHARS = ' .:-=+*xX#%@';
 const BG = [249, 248, 245]; // the page background, --bg in global.css
 const COOL = [[31, 58, 95], [42, 127, 143]];
 const WARM = [[217, 138, 61], [179, 69, 44]];
-const FPS_MS = 100;         // 10 frames a second: the drift is slow, so this is plenty
-const SLOW_MS = 18;         // average draw time that switches to a still image
 
-// Colour buckets: tone (6) × density (4) × strength (8). Precomputed once.
-// Fewer colours means fewer draw calls: each row is drawn once per colour it uses.
-const TB = 6, VB = 4, AB = 8;
-const COLORS: string[] = [];
-for (let ti = 0; ti < TB; ti++)
-  for (let vi = 0; vi < VB; vi++)
-    for (let ai = 0; ai < AB; ai++) {
-      const s = ti / (TB - 1), v = vi / (VB - 1), a = (ai + 1) / AB;
-      const c = [0, 1, 2].map((k) => {
-        const cool = lerp(COOL[0][k], COOL[1][k], v);
-        const warm = lerp(WARM[0][k], WARM[1][k], v);
-        return Math.round(lerp(BG[k], lerp(cool, warm, s), a));
-      });
-      COLORS.push(`rgb(${c[0]},${c[1]},${c[2]})`);
-    }
+const DRIFT_MS = 2600;      // higher = slower drift
+const KEY_MS = 250;         // time between keyframes of the drift
+const IDLE_MS = 30;         // redraw this often while nobody is scrolling (about 30 a second)
+const SLOW_MS = 50;         // average time between frames that switches to a still image
 
 export interface HeroElements {
   wrap: HTMLElement;          // holds the canvas; gets .ready when the art is drawn
@@ -44,209 +32,326 @@ export interface HeroElements {
   text: HTMLElement;          // where the post text begins
 }
 
+const rgb = (c: number[]) => `vec3(${c.map((n) => (n / 255).toFixed(4)).join(',')})`;
+
+const VERTEX = `attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+
+// Runs once per pixel: finds which character cell the pixel is in, works out that
+// cell's density and colour, and looks up the pixel in the character sheet.
+const FRAGMENT = `
+precision highp float;
+uniform vec2 uRes, uCell, uGrid, uField;
+uniform sampler2D uStatic, uKeyA, uKeyB, uSheet;
+uniform float uMix, uTime, uMelt, uHead, uTitle, uFade;
+uniform vec4 uBox;
+uniform vec2 uMask;
+
+float smooth1(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
+
+void main() {
+  vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+  vec2 cell = floor(px / uCell);
+  vec2 inside = floor(px - cell * uCell);
+  float x = cell.x / uGrid.x, y = cell.y / uGrid.y;
+
+  // r: header clearing, g: soft bottom edge, b: noise, a: order of dissolving
+  vec4 s = texture2D(uStatic, (cell + 0.5) / uGrid);
+
+  // dissolves from the bottom up; each character fades rather than blinking out
+  float stay = smooth1((s.a - uMelt * 1.06 + 0.06) / 0.06);
+
+  // the clearing around the title follows it, and closes as it fades
+  float d = length((vec2(x, y) - uBox.xy) / uBox.zw);
+  float clear = smooth1((d - 0.55 - 0.45 * s.b) / 0.7);
+  float m = (1.0 - (1.0 - clear) * uTitle) * s.g * (1.0 - (1.0 - s.r) * uHead);
+
+  vec2 at = (cell * 0.5 + 0.5) / uField;
+  vec2 f = mix(texture2D(uKeyA, at).ra, texture2D(uKeyB, at).ra, uMix);
+  float v = f.x;
+
+  // a light band along the top, so the header links are always framed
+  float top = smooth1((0.17 - y) / 0.13);
+  v = max(v, 0.32 * top * (0.5 + 0.5 * sin(x * 9.0 + y * 6.0 + s.b * 5.0 - uTime * 0.4)));
+
+  v = clamp(v, 0.0, 1.0) * m;
+  float k = floor(pow(v, 1.2) * ${(CHARS.length - 1).toFixed(1)} + 0.5);
+  float ink = k < 0.5 ? 0.0
+    : texture2D(uSheet, vec2((k * uCell.x + inside.x + 0.5) / (${CHARS.length.toFixed(1)} * uCell.x), (inside.y + 0.5) / uCell.y)).a;
+
+  float low = 1.0 - 0.55 * smooth1(uMelt * 1.3 - 0.4 * (1.0 - y));
+  float strength = clamp((0.3 + 0.6 * m) * (0.55 + 0.45 * v) * low, 0.125, 1.0);
+  vec3 cool = mix(${rgb(COOL[0])}, ${rgb(COOL[1])}, v);
+  vec3 warm = mix(${rgb(WARM[0])}, ${rgb(WARM[1])}, v);
+  vec3 colour = mix(${rgb(BG)}, mix(cool, warm, f.y), strength);
+
+  // nothing of the art is left behind the text
+  float mask = 1.0 - clamp((px.y - uMask.x) / (uMask.y - uMask.x), 0.0, 1.0);
+  float a = ink * stay * mask * uFade;
+  gl_FragColor = vec4(colour * a, a);
+}`;
+
 export function startHero(el: HeroElements, field: Field) {
-  const cx = el.canvas.getContext('2d', { alpha: true });
-  if (!cx) return;
+  const gl = el.canvas.getContext('webgl', {
+    alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power',
+  })!;
+  if (!gl) throw new Error("this browser can't draw the art (no WebGL)");
+
   const links = [...el.header.querySelectorAll('a')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const saveData = (navigator as any).connection?.saveData === true;
   let still = reduce || saveData;
 
-  let W = 0, H = 0, cw = 9, ch = 16, cols = 0, rows = 0, fontPx = 15;
-  let hk = new Float32Array(0);     // header clearing per cell (1 = no clearing)
-  let melt0 = new Float32Array(0);  // order in which cells dissolve
-  let edge = new Float32Array(0);   // soft bottom edge per cell
-  let nz = new Float32Array(0);     // noise per cell, for uneven clearings
-  let blank: string[] = [];
-  // the image is computed on a grid half as fine in each direction, then read smoothly in between
-  let gcols = 0, grows = 0;
-  let gv = new Float32Array(0), gt = new Float32Array(0);
-  let textTop = 0;
+  let W = 0, H = 0, dpr = 1, cw = 9, ch = 16, cols = 0, rows = 0;
+  let fieldW = 0, fieldH = 0;
+  let bytes = new Uint8Array(0);              // one keyframe: density and tone per coarse cell
+  let u: Record<string, WebGLUniformLocation | null> = {};
+  let tex: Record<string, WebGLTexture> = {};
+  let sheetFor = 0;
+
+  // where things sit on the page, measured once so scrolling never has to
+  let textTop = 0, title = { x: 0, y: 0, w: 0, h: 0 };
 
   // live state, updated on scroll
   let hOp = 1, tOp = 1, fade = 1, melt = 0;
-  let tBox = [0.5, 0.82, 0.34, 0.13];
-  const t0 = performance.now();
-  let frozenT = 0, last = 0, raf = 0, drawn = 0, total = 0;
+  let raf = 0, dirty = true, last = 0, prev = 0, seen = 0, waited = 0, lost = false;
+  let clock = 0, key = -1;                    // drift time in ms, and which keyframe is loaded
   const out: Sample = { v: 0, tone: 0 };
 
-  function layout() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    W = innerWidth; H = innerHeight;
-    el.canvas.width = Math.round(W * dpr);
-    el.canvas.height = Math.round(H * dpr);
-    cx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-    fontPx = W < 600 ? 13 : 15;
-    cx!.font = `${fontPx}px "Latin Modern Mono", ui-monospace, monospace`;
-    cx!.textBaseline = 'top';
-    cw = cx!.measureText('M').width || fontPx * 0.6;
-    ch = fontPx * 1.07;
-    cols = Math.ceil(W / cw) + 1;
-    rows = Math.ceil(H / ch) + 1;
-    blank = new Array(cols).fill(' ');
+  function texture(unit: number, filter: number) {
+    const t = gl.createTexture()!;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
 
-    gcols = (cols >> 1) + 2; grows = (rows >> 1) + 2;
-    gv = new Float32Array(gcols * grows); gt = new Float32Array(gcols * grows);
-    const n = cols * rows;
-    hk = new Float32Array(n); melt0 = new Float32Array(n);
-    edge = new Float32Array(n); nz = new Float32Array(n);
+  function setup() {
+    const shader = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERTEX));
+    gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAGMENT));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost())
+      throw new Error('the art shader failed: ' + gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+
+    // one triangle that covers the whole canvas
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const p = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(p);
+    gl.vertexAttribPointer(p, 2, gl.FLOAT, false, 0, 0);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+
+    u = {};
+    for (const n of ['uRes', 'uCell', 'uGrid', 'uField', 'uStatic', 'uKeyA', 'uKeyB', 'uSheet', 'uMix',
+      'uTime', 'uMelt', 'uHead', 'uTitle', 'uFade', 'uBox', 'uMask']) u[n] = gl.getUniformLocation(prog, n);
+    tex = {
+      stat: texture(0, gl.NEAREST),
+      keyA: texture(1, gl.LINEAR),
+      keyB: texture(2, gl.LINEAR),
+      sheet: texture(3, gl.NEAREST),
+    };
+    gl.uniform1i(u.uStatic, 0);
+    gl.uniform1i(u.uSheet, 3);
+    sheetFor = 0;
+  }
+
+  // The characters, side by side, drawn once at the exact size they're shown.
+  function sheet(fontPx: number) {
+    const c = document.createElement('canvas');
+    const cx = c.getContext('2d')!;
+    const font = `${fontPx * dpr}px "Latin Modern Mono", ui-monospace, monospace`;
+    cx.font = font;
+    cw = Math.max(1, Math.round(cx.measureText('M').width || fontPx * dpr * 0.6));
+    ch = Math.max(1, Math.round(fontPx * dpr * 1.07));
+    c.width = cw * CHARS.length;
+    c.height = ch;
+    cx.font = font;
+    cx.textBaseline = 'top';
+    cx.fillStyle = `rgb(${COOL[1].join(',')})`;
+    for (let i = 0; i < CHARS.length; i++) {
+      cx.save();
+      cx.beginPath();
+      cx.rect(i * cw, 0, cw, ch);
+      cx.clip();
+      cx.fillText(CHARS[i], i * cw, 0);
+      cx.restore();
+    }
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, tex.sheet);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  }
+
+  // Where the title and text sit on the page. Cheap; also run when fonts arrive.
+  function measure() {
+    const b = el.title.getBoundingClientRect();
+    title = { x: b.left + b.width / 2, y: b.top + b.height / 2 + scrollY, w: b.width, h: b.height };
+    textTop = el.text.getBoundingClientRect().top + scrollY;
+  }
+
+  function layout() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    W = el.wrap.clientWidth;
+    H = el.wrap.clientHeight;
+    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    el.canvas.width = pw;
+    el.canvas.height = ph;
+    gl.viewport(0, 0, pw, ph);
+
+    const fontPx = W < 600 ? 13 : 15;
+    if (sheetFor !== fontPx * dpr) { sheet(fontPx); sheetFor = fontPx * dpr; }
+    cols = Math.ceil(pw / cw) + 1;
+    rows = Math.ceil(ph / ch) + 1;
+
     const holes = links.map((a) => {
       const b = a.getBoundingClientRect();
       return [(b.left + b.right) / 2, (b.top + b.bottom) / 2, b.width / 2 + 16, b.height / 2 + 12];
     });
+    const s = new Uint8Array(cols * rows * 4);
     for (let r = 0; r < rows; r++) {
-      const y = r / rows, py = r * ch + ch / 2;
+      const y = r / rows, py = ((r + 0.5) * ch) / dpr;
       for (let c = 0; c < cols; c++) {
-        const i = r * cols + c, x = c / cols, px = c * cw + cw / 2;
+        const i = (r * cols + c) * 4, x = c / cols, px = ((c + 0.5) * cw) / dpr;
         const noise = fbm(x * 3 + 11, y * 3 + 5);
-        nz[i] = noise;
-        edge[i] = 0.35 + 0.65 * smooth((1 - y) / 0.22 + (noise - 0.5) * 0.6);
-        melt0[i] = hash(c * 1.7 + 3, r * 2.3 + 1) + 0.5 * (1 - y);
         let k = 1;
         for (const [hx, hy, rx, ry] of holes) {
           const d = Math.hypot((px - hx) / rx, (py - hy) / ry);
-          if (d > 2.2) continue;
-          k *= smooth((d - 0.72 - 0.42 * fbm(px / 38 + hx, py / 38 + 3)) / 0.5);
+          if (d < 2.2) k *= smooth((d - 0.72 - 0.42 * fbm(px / 38 + hx, py / 38 + 3)) / 0.5);
         }
-        hk[i] = k;
+        s[i] = k * 255;
+        s[i + 1] = (0.35 + 0.65 * smooth((1 - y) / 0.22 + (noise - 0.5) * 0.6)) * 255;
+        s[i + 2] = noise * 255;
+        s[i + 3] = ((hash(c * 1.7 + 3, r * 2.3 + 1) + 0.5 * (1 - y)) / 1.5) * 255;
       }
     }
-    textTop = el.text.getBoundingClientRect().top + scrollY;
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, tex.stat);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, s);
+
+    // the image itself is computed on a grid half as fine, then read smoothly in between
+    fieldW = (cols >> 1) + 2;
+    fieldH = (rows >> 1) + 2;
+    bytes = new Uint8Array(fieldW * fieldH * 2);
+    gl.uniform2f(u.uRes, pw, ph);
+    gl.uniform2f(u.uCell, cw, ch);
+    gl.uniform2f(u.uGrid, cols, rows);
+    gl.uniform2f(u.uField, fieldW, fieldH);
+    key = -1;
+    measure();
   }
 
-  function draw(now: number) {
-    const start = performance.now();
-    const t = still ? frozenT : (now - t0) / 2600;
-    if (!still) frozenT = t;
-    const aspect = H / W;
-    cx!.clearRect(0, 0, W, H);
-    const [tx0, ty0, trx, try_] = tBox;
-
-    for (let gr = 0; gr < grows; gr++) {
-      const y = (gr * 2) / rows;
-      for (let gc = 0; gc < gcols; gc++) {
-        field((gc * 2) / cols, y, t, aspect, out);
-        const j = gr * gcols + gc;
-        gv[j] = out.v; gt[j] = out.tone;
+  // Computes the image at one moment of the drift and hands it to the graphics chip.
+  function keyframe(n: number, unit: number, t: WebGLTexture) {
+    const time = (n * KEY_MS) / DRIFT_MS, aspect = H / W;
+    for (let r = 0, j = 0; r < fieldH; r++) {
+      for (let c = 0; c < fieldW; c++, j += 2) {
+        field((c * 2) / cols, (r * 2) / rows, time, aspect, out);
+        bytes[j] = clamp(out.v) * 255;
+        bytes[j + 1] = clamp(out.tone) * 255;
       }
     }
-
-    for (let r = 0; r < rows; r++) {
-      const y = r / rows;
-      const top = smooth((0.17 - y) / 0.13);   // a light band along the top, so the header links are always framed
-      const gr = r >> 1, fy = (r & 1) * 0.5;
-      const lines = new Map<number, string[]>();
-      for (let c = 0; c < cols; c++) {
-        const i = r * cols + c;
-        if (melt > 0 && melt0[i] < melt * 1.5) continue;     // dissolves from the bottom up
-        const x = c / cols;
-
-        // title clearing follows the title and closes as it fades
-        const tdx = (x - tx0) / trx, tdy = (y - ty0) / try_;
-        const clear = smooth((Math.hypot(tdx, tdy) - 0.55 - 0.45 * nz[i]) / 0.7);
-        let m = (1 - (1 - clear) * tOp) * edge[i];
-        if (hOp > 0.01 && hk[i] < 1) m *= 1 - (1 - hk[i]) * hOp;
-        if (m <= 0.02) continue;
-
-        const gc = c >> 1, fx = (c & 1) * 0.5;
-        const j = gr * gcols + gc;
-        const v0 = gv[j] + (gv[j + 1] - gv[j]) * fx, v1 = gv[j + gcols] + (gv[j + gcols + 1] - gv[j + gcols]) * fx;
-        let v = v0 + (v1 - v0) * fy;
-        const t0_ = gt[j] + (gt[j + 1] - gt[j]) * fx, t1_ = gt[j + gcols] + (gt[j + gcols + 1] - gt[j + gcols]) * fx;
-        const tone = t0_ + (t1_ - t0_) * fy;
-        if (top > 0) {
-          const drift = 0.5 + 0.5 * Math.sin(x * 9 + y * 6 + nz[i] * 5 - t * 0.4);
-          v = Math.max(v, 0.32 * top * drift);
-        }
-        v = clamp(v) * m;
-        const k = Math.round(Math.pow(v, 1.2) * (CHARS.length - 1));
-        if (k <= 0) continue;
-
-        const low = 1 - 0.55 * smooth(melt * 1.3 - 0.4 * (1 - y));
-        const a = (0.3 + 0.6 * m) * (0.55 + 0.45 * v) * low;
-        const b =
-          (Math.round(clamp(tone) * (TB - 1)) * VB + Math.round(v * (VB - 1))) * AB +
-          Math.max(0, Math.min(AB - 1, Math.round(a * AB) - 1));
-        let line = lines.get(b);
-        if (!line) { line = blank.slice(); lines.set(b, line); }
-        line[c] = CHARS[k];
-      }
-      for (const [b, line] of lines) {
-        cx!.fillStyle = COLORS[b];
-        cx!.fillText(line.join(''), 0, r * ch);
-      }
-    }
-
-    // watch a few early frames (skipping the first two, which are always slower
-    // while the browser warms up); if this device is slow, stop animating
-    const spent = performance.now() - start;
-    if (!still && drawn < 10) {
-      drawn++;
-      if (drawn > 2) total += spent;
-      if (drawn === 10 && total / 8 > SLOW_MS) still = true;
-    }
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE_ALPHA, fieldW, fieldH, 0, gl.LUMINANCE_ALPHA, gl.UNSIGNED_BYTE, bytes);
   }
 
-  function loop(now: number) {
-    raf = 0;
-    if (still || fade <= 0.01 || document.hidden) return;   // nothing to animate
-    if (now - last >= FPS_MS) { draw(now); last = now; }
-    raf = requestAnimationFrame(loop);
+  function draw() {
+    // two keyframes, one on each side of now
+    const n = Math.floor(clock / KEY_MS);
+    if (n !== key) {
+      if (n !== key + 1 || key < 0) keyframe(n, 1 + (n & 1), n & 1 ? tex.keyB : tex.keyA);
+      keyframe(n + 1, 1 + ((n + 1) & 1), n & 1 ? tex.keyA : tex.keyB);
+      gl.uniform1i(u.uKeyA, 1 + (n & 1));
+      gl.uniform1i(u.uKeyB, 1 + ((n + 1) & 1));
+      key = n;
+    }
+    const ty = title.y - scrollY, at = textTop - scrollY;
+    gl.uniform1f(u.uMix, clock / KEY_MS - n);
+    gl.uniform1f(u.uTime, clock / DRIFT_MS);
+    gl.uniform1f(u.uMelt, melt);
+    gl.uniform1f(u.uHead, hOp);
+    gl.uniform1f(u.uTitle, tOp);
+    gl.uniform1f(u.uFade, fade);
+    gl.uniform4f(u.uBox, title.x / W, ty / H, Math.min(0.34, (title.w / 2 + 60) / W / 0.9), (title.h / 2 + 40) / H / 0.9);
+    gl.uniform2f(u.uMask, (at - 160) * dpr, (at - 10) * dpr);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  const wake = () => { if (!raf && !still && fade > 0.01 && !document.hidden) raf = requestAnimationFrame(loop); };
 
   // Everything is timed to the text rising: q goes from 0 (top of the page) to 1
   // (the first paragraph has reached the top of the window).
   const qstep = (q: number, a: number, b: number) => 1 - smooth((q - a) / (b - a));
-  let pending = false;
-  function onScroll() {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(() => {
-      pending = false;
-      const q = clamp(scrollY / Math.max(1, textTop - H * 0.1));
-      hOp = qstep(q, 0, 0.2);
-      tOp = qstep(q, 0.2, 0.7);
-      melt = clamp(q * 0.75);
-      fade = qstep(q, 0.4, 1);
-
-      el.canvas.style.opacity = fade.toFixed(3);
-      el.header.style.opacity = hOp.toFixed(3);
-      el.header.style.pointerEvents = hOp < 0.05 ? 'none' : '';
-      el.title.style.opacity = tOp.toFixed(3);
-
-      const tb = el.title.getBoundingClientRect();
-      tBox = [
-        (tb.left + tb.width / 2) / W,
-        (tb.top + tb.height / 2) / H,
-        Math.min(0.34, (tb.width / 2 + 60) / W / 0.9),
-        (tb.height / 2 + 40) / H / 0.9,
-      ];
-
-      // nothing of the art is left behind the text
-      const at = el.text.getBoundingClientRect().top;
-      const mk = `linear-gradient(to bottom, #000 ${Math.round(at - 160)}px, transparent ${Math.round(at - 10)}px)`;
-      el.canvas.style.webkitMaskImage = mk;
-      el.canvas.style.maskImage = mk;
-
-      if (still && fade > 0.01) draw(performance.now());
-      wake();
-    });
+  function follow() {
+    const q = clamp(scrollY / Math.max(1, textTop - innerHeight * 0.1));
+    hOp = qstep(q, 0, 0.2);
+    tOp = qstep(q, 0.2, 0.7);
+    melt = q * 0.75;
+    fade = qstep(q, 0.4, 1);
+    el.header.style.opacity = hOp.toFixed(3);
+    el.header.style.pointerEvents = hOp < 0.05 ? 'none' : '';
+    el.title.style.opacity = tOp.toFixed(3);
+    el.canvas.style.visibility = fade > 0.005 ? '' : 'hidden';   // costs nothing while you read
   }
+
+  const moving = () => !still && fade > 0.005 && !document.hidden;
+
+  function frame(now: number) {
+    raf = 0;
+    if (lost) return;
+    const gap = prev ? now - prev : 0;
+    prev = now;
+    if (moving()) {
+      clock += Math.min(gap, 100);              // no jump after a pause
+      // watch the first second (after a short warm-up); if frames arrive late, hold still
+      if (seen < 40 && gap) {
+        seen++;
+        if (seen > 10) waited += gap;
+        if (seen === 40 && waited / 30 > SLOW_MS) still = true;
+      }
+    }
+    const scrolled = dirty;
+    if (scrolled) { dirty = false; follow(); }
+    if (scrolled || now - last >= IDLE_MS) {
+      if (fade > 0.005) draw();
+      last = now;
+    }
+    if (moving()) raf = requestAnimationFrame(frame);
+    else prev = 0;
+  }
+  const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+  const refresh = () => { dirty = true; wake(); };
 
   let resizeTimer = 0;
   addEventListener('resize', () => {
     clearTimeout(resizeTimer);
-    resizeTimer = window.setTimeout(() => { layout(); onScroll(); draw(performance.now()); }, 120);
+    resizeTimer = window.setTimeout(() => {
+      // phones "resize" whenever the address bar slides away; only a real change needs new art
+      const same = el.wrap.clientWidth === W && el.wrap.clientHeight === H && Math.min(devicePixelRatio || 1, 2) === dpr;
+      if (same) measure(); else if (!lost) layout();
+      refresh();
+    }, 80);
   });
-  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('scroll', refresh, { passive: true });
   document.addEventListener('visibilitychange', wake);
+  document.fonts.ready.then(() => { measure(); refresh(); });
 
+  // the browser may reclaim the graphics chip (for example after sleep); pick up where we left off
+  el.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; });
+  el.canvas.addEventListener('webglcontextrestored', () => { lost = false; setup(); layout(); refresh(); });
+
+  setup();
   layout();
-  onScroll();
-  requestAnimationFrame(() => {
-    draw(performance.now());
-    el.wrap.classList.add('ready');
-    wake();
-  });
+  follow();
+  draw();
+  dirty = false;
+  el.wrap.classList.add('ready');
+  wake();
 }

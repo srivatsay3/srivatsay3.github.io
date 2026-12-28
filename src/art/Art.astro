@@ -30,6 +30,7 @@ const { src } = Astro.props;
       const [field] = await Promise.all([
         loadArt(wrap.dataset.src),
         document.fonts.load('15px "Latin Modern Mono"'),
+        document.fonts.load('40px "Latin Modern Roman"'),
       ]);
       startHero({ wrap, canvas: wrap.querySelector('canvas')!, header, title, text }, field);
     } catch (err) {
@@ -40,9 +41,6 @@ const { src } = Astro.props;
     }
   }
 
-  // let the page paint and settle first
-  const ric = (window as any).requestIdleCallback;
-  const idle = (fn: () => void) => (ric ? ric(fn, { timeout: 800 }) : setTimeout(fn, 1));
-  if (document.readyState === 'complete') idle(run);
-  else addEventListener('load', () => idle(run), { once: true });
+  // let the title paint first
+  requestAnimationFrame(() => setTimeout(run));
 </script>

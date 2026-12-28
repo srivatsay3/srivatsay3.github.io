@@ -32,7 +32,8 @@ title instead, and the browser console says why.
 
 ## Speed
 
-- The post's text shows first. The art loads after the page has painted, then fades in.
+- The post's text shows first. The art starts loading alongside it, then fades in.
 - About 4 KB of script, plus the art file (typically 10–20 KB compressed), only on posts that have art.
-- It draws 10 times a second, and stops when you scroll past it or switch tabs.
+- The graphics chip does the drawing (WebGL), so it keeps pace with your scrolling. It stops when you scroll past it or switch tabs.
+- A browser without WebGL shows the plain title instead.
 - It holds still with reduced motion or data saver on, and on devices too slow to keep up.

@@ -9,6 +9,9 @@ export default defineConfig({
 
   integrations: [mdx()],
 
+  // Fetches a page when the reader points at its link, so it opens right away.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+
   markdown: {
     // The remark/rehype pipeline, so we can add math:
     // $inline$ and $$display$$ are turned into HTML when the site builds.
